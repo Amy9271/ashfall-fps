@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <meta name="theme-color" content="#111511">
+  <meta name="description" content="灰烬禁区 ASHFALL — 一款可直接在浏览器游玩的原创战术生存第一人称射击游戏。">
+  <title>灰烬禁区 // ASHFALL</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath fill='%23e8ff65' d='M32 3 59 53H5z'/%3E%3Cpath fill='%23111511' d='m32 18 13 27H19z'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body class="menu-open">
+  <canvas id="game-canvas" aria-label="灰烬禁区 3D 游戏画面"></canvas>
+  <div class="screen-grade" aria-hidden="true"></div>
+
+  <section id="menu" class="menu-screen">
+    <header class="menu-header">
+      <a class="brand" href="./" aria-label="灰烬禁区首页">
+        <svg class="brand-mark" viewBox="0 0 48 48" aria-hidden="true"><path d="M24 3 45 42H3L24 3Z"/><path class="brand-cut" d="m24 15 10 20H14l10-20Z"/><path d="M22 25h4v17h-4z"/></svg>
+        <span><strong>ASHFALL</strong><small>灰烬禁区 / 战术生存行动</small></span>
+      </a>
+      <div class="header-meta">
+        <span class="server-status"><i></i> 战区在线 <b>AP-EAST 01</b></span>
+        <button id="audio-toggle" class="icon-button" type="button" aria-label="切换声音" title="切换声音">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4Zm12.5-.5a5 5 0 0 1 0 7M19 6a9 9 0 0 1 0 12"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <main class="menu-main">
+      <section class="hero-copy">
+        <div class="eyebrow"><span>01</span> TACTICAL SURVIVAL</div>
+        <h1>灰烬<span>禁区</span></h1>
+        <p class="hero-subtitle">没有援军。没有第二次机会。<br><b>活到最后，就是唯一的任务。</b></p>
+        <div class="operation-card">
+          <div class="operation-index">OP.<b>01</b></div>
+          <div><small>当前行动 / OPERATION</small><h2>荒原突围</h2><p>灰脊高地 · 16 人单兵生存</p></div>
+          <span class="mode-tag">单人</span>
+        </div>
+        <div class="terrain-preview">
+          <div class="map-grid" aria-hidden="true">
+            <span class="map-road road-a"></span><span class="map-road road-b"></span>
+            <i class="map-zone zone-a"></i><i class="map-zone zone-b"></i>
+            <b class="map-pin pin-a">A</b><b class="map-pin pin-b">B</b><b class="map-pin pin-c">C</b>
+          </div>
+          <div class="terrain-copy"><small>作战区域</small><strong>GREYRIDGE / 灰脊高地</strong><span><i></i> 干旱 · 能见度良好 · 17:40</span></div>
+        </div>
+      </section>
+
+      <aside class="deploy-panel">
+        <div class="panel-heading"><span>作战配置</span><small>LOADOUT / 01</small></div>
+        <div class="field-label">主武器 <small>PRIMARY WEAPON</small></div>
+        <div class="weapon-options" role="radiogroup" aria-label="选择主武器">
+          <button class="weapon-card selected" data-weapon="ar" role="radio" aria-checked="true" type="button">
+            <span class="weapon-top"><b>AR-17</b><small>突击步枪</small><i>5.56</i></span>
+            <svg class="weapon-silhouette" viewBox="0 0 240 70" aria-hidden="true"><path d="M13 34h45l15-8h43V15h9v11h32l12 7h38v9h-50l-10 8h-25l-7 17H96l4-18H72l-13 12H38l7-17H13v-9Zm153-1h14v19h-9l-5-19Z"/></svg>
+            <span class="stat"><small>伤害</small><i><b style="width:58%"></b></i></span>
+            <span class="stat"><small>射速</small><i><b style="width:84%"></b></i></span>
+            <span class="selected-mark">已装备</span>
+          </button>
+          <button class="weapon-card" data-weapon="dmr" role="radio" aria-checked="false" type="button">
+            <span class="weapon-top"><b>SR-25</b><small>精确射手步枪</small><i>7.62</i></span>
+            <svg class="weapon-silhouette" viewBox="0 0 240 70" aria-hidden="true"><path d="M5 36h58l14-9h34V15h58v5h13v10h48v8h-63l-9 8h-31l-7 20h-20l4-21H78l-14 12H41l8-17H5V36Zm123-24h38v6h-38z"/></svg>
+            <span class="stat"><small>伤害</small><i><b style="width:86%"></b></i></span>
+            <span class="stat"><small>射速</small><i><b style="width:43%"></b></i></span>
+            <span class="selected-mark">已装备</span>
+          </button>
+        </div>
+
+        <div class="config-row">
+          <div><span class="field-label">威胁等级</span><div class="segmented" role="group" aria-label="选择难度"><button class="selected" data-difficulty="normal" type="button">标准</button><button data-difficulty="veteran" type="button">老兵</button></div></div>
+          <label class="sensitivity-control"><span class="field-label">灵敏度 <output id="sensitivity-value">50</output></span><input id="sensitivity" type="range" min="20" max="100" value="50" aria-label="鼠标灵敏度"></label>
+        </div>
+
+        <button id="deploy-button" class="deploy-button" type="button"><span>进入战区</span><small>DEPLOY</small><i>→</i></button>
+        <p class="deploy-note"><i></i> 点击后锁定鼠标 · 按 ESC 暂停行动</p>
+        <div class="quick-controls"><span><kbd>W A S D</kbd> 移动</span><span><kbd>鼠标</kbd> 瞄准</span><span><kbd>左键</kbd> 射击</span><span><kbd>R</kbd> 换弹</span></div>
+      </aside>
+    </main>
+
+    <footer class="menu-footer"><span>BUILD 1.0.0 // WEB COMBAT SYSTEM</span><span>原创程序化场景与音效 · 无需下载 · 自动保存最佳战绩</span></footer>
+  </section>
+
+  <section id="hud" class="hud hidden" aria-label="游戏状态">
+    <div class="minimap-shell">
+      <div class="minimap-heading"><span id="location-name">灰脊高地</span><small id="grid-coordinate">N 42 / E 18</small></div>
+      <canvas id="minimap" width="220" height="220" aria-label="战术小地图"></canvas>
+      <div class="minimap-footer"><span><i class="legend-player"></i> 我方</span><span><i class="legend-zone"></i> 安全区</span><b>N ↑</b></div>
+    </div>
+
+    <div class="match-strip">
+      <div><small>存活</small><strong id="alive-count">16</strong></div><i></i>
+      <div class="zone-status"><small id="zone-label">安全区将在</small><strong id="zone-timer">00:45</strong><span id="zone-phase">PHASE 01</span></div><i></i>
+      <div><small>淘汰</small><strong id="kill-count">0</strong></div>
+    </div>
+
+    <div id="kill-feed" class="kill-feed" aria-live="polite"></div>
+    <div id="objective" class="objective"><small>当前目标</small><b>搜集物资，留在安全区内</b></div>
+
+    <div id="crosshair" class="crosshair" aria-hidden="true"><i class="ch-top"></i><i class="ch-right"></i><i class="ch-bottom"></i><i class="ch-left"></i><b></b></div>
+    <div id="hitmarker" class="hitmarker" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+    <div id="damage-direction" class="damage-direction" aria-hidden="true">⌃</div>
+    <div id="interaction" class="interaction hidden"><kbd>E</kbd><span>拾取物资</span></div>
+    <div id="announcement" class="announcement hidden"><small>ASHFALL / 作战通报</small><strong></strong><span></span></div>
+    <div id="zone-warning" class="zone-warning hidden">警告：你正在安全区外</div>
+    <div id="hit-label" class="hit-label"></div>
+    <div id="toast-stack" class="toast-stack" aria-live="polite"></div>
+
+    <div class="player-status">
+      <div class="status-title"><span class="operator-badge">01</span><div><small>独狼 / SURVIVOR</small><b id="stance-label">战斗状态</b></div><span id="health-number">100</span></div>
+      <div class="health-track"><i id="health-bar"></i><span></span><span></span><span></span></div>
+      <div class="armor-row"><span>护甲</span><div><i id="armor-bar"></i></div><b id="armor-number">50</b></div>
+      <div class="consumables"><button id="heal-button" type="button"><kbd>F</kbd><span>急救包</span><b id="medkit-count">2</b></button><button id="grenade-button" type="button"><kbd>G</kbd><span>破片手雷</span><b id="grenade-count">2</b></button></div>
+    </div>
+
+    <div class="weapon-status">
+      <div class="weapon-name"><span id="fire-mode">全自动</span><b id="weapon-name">AR-17</b><small id="caliber-label">5.56 × 45 MM</small></div>
+      <div class="ammo-line"><strong id="ammo-count">30</strong><span>/ <b id="reserve-count">120</b></span></div>
+      <div class="ammo-track" id="ammo-track"></div>
+      <div class="weapon-slots"><span id="slot-primary" class="active"><kbd>1</kbd> 主武器</span><span id="slot-secondary"><kbd>2</kbd> P12 手枪</span><span><kbd>右键</kbd> 机瞄</span></div>
+    </div>
+    <div id="reload-indicator" class="reload-indicator hidden"><span>正在更换弹匣</span><div><i></i></div></div>
+    <div class="desktop-hints"><span><kbd>SHIFT</kbd> 疾跑</span><span><kbd>CTRL</kbd> 蹲伏</span><span><kbd>SPACE</kbd> 跳跃</span></div>
+  </section>
+
+  <div id="damage-vignette" class="damage-vignette" aria-hidden="true"></div>
+  <div id="ads-vignette" class="ads-vignette" aria-hidden="true"></div>
+
+  <section id="pause-screen" class="modal-screen hidden" aria-label="暂停菜单">
+    <div class="modal-card pause-card">
+      <div class="eyebrow"><span>II</span> ACTION PAUSED</div><h2>行动暂停</h2><p>战区仍在等待。准备好后继续行动。</p>
+      <label class="modal-slider"><span>鼠标灵敏度 <output id="pause-sensitivity-value">50</output></span><input id="pause-sensitivity" type="range" min="20" max="100" value="50"></label>
+      <label class="modal-slider"><span>主音量 <output id="volume-value">60</output></span><input id="volume" type="range" min="0" max="100" value="60"></label>
+      <button id="resume-button" class="deploy-button" type="button"><span>返回战区</span><small>RESUME</small><i>→</i></button>
+      <button id="quit-button" class="text-button" type="button">放弃本次行动并返回大厅</button>
+      <small class="pause-tip">点击返回后移动鼠标观察 · ESC 可再次暂停</small>
+    </div>
+  </section>
+
+  <section id="result-screen" class="modal-screen hidden" aria-label="行动结算">
+    <div class="modal-card result-card">
+      <div id="result-eyebrow" class="eyebrow"><span>01</span> OPERATION COMPLETE</div>
+      <div id="result-rank" class="result-rank">#1</div><h2 id="result-title">大吉大利，成功撤离</h2><p id="result-subtitle">你是灰脊高地最后的幸存者。</p>
+      <div class="result-stats"><div><small>淘汰</small><strong id="result-kills">0</strong></div><div><small>造成伤害</small><strong id="result-damage">0</strong></div><div><small>命中率</small><strong id="result-accuracy">0%</strong></div><div><small>生存时间</small><strong id="result-time">00:00</strong></div></div>
+      <div class="best-record" id="best-record">个人最佳：0 次淘汰</div>
+      <button id="restart-button" class="deploy-button" type="button"><span>再次出击</span><small>REDEPLOY</small><i>↻</i></button>
+      <button id="lobby-button" class="text-button" type="button">返回作战大厅</button>
+    </div>
+  </section>
+
+  <div id="mobile-controls" class="mobile-controls hidden" aria-label="触屏游戏控制">
+    <div id="move-stick" class="move-stick"><i id="move-nub"></i><span>移动</span></div>
+    <div id="look-zone" class="look-zone"></div>
+    <button id="mobile-fire" class="mobile-fire" type="button" aria-label="射击">FIRE</button>
+    <button id="mobile-aim" class="mobile-action aim" type="button">瞄准</button>
+    <button id="mobile-jump" class="mobile-action jump" type="button">跳跃</button>
+    <button id="mobile-reload" class="mobile-action reload" type="button">换弹</button>
+    <button id="mobile-interact" class="mobile-action interact" type="button">拾取</button>
+    <button id="mobile-pause" class="mobile-pause" type="button" aria-label="暂停游戏">Ⅱ</button>
+  </div>
+
+  <script type="module" src="./game.js"></script>
+</body>
+</html>
