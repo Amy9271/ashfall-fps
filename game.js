@@ -12,7 +12,7 @@ const formatTime = (seconds) => {
 const WEAPONS = {
   ar: { name: 'AR-17', caliber: '5.56 × 45 MM', mode: '全自动', mag: 30, reserve: 120, damage: 25, interval: 0.098, reload: 1.85, spread: 0.014, adsSpread: 0.0035, recoil: 0.013, auto: true, range: 180, adsFov: 52 },
   dmr: { name: 'SR-25', caliber: '7.62 × 51 MM', mode: '半自动', mag: 12, reserve: 60, damage: 46, interval: 0.27, reload: 2.25, spread: 0.008, adsSpread: 0.0016, recoil: 0.026, auto: false, range: 240, adsFov: 38 },
-  pistol: { name: 'P12', caliber: '9 × 19 MM', mode: '半自动', mag: 12, reserve: 48, damage: 21, interval: 0.19, reload: 1.45, spread: 0.018, adsSpread: 0.006, recoil: 0.018, auto: false, range: 100, adsFov: 58 }
+  pistol: { name: 'P12', caliber: '9 × 19 MM', mode: '半自动', mag: 12, reserve: 48, damage: 21, interval: 0.19, reload: 1.45, spread: 0.018, adsSpread: 0.006, recoil: 0.018, auto: false, range: 100, adsFov: 72 }
 };
 
 const BOT_NAMES = ['Raven-6', '北境猎手', 'Kestrel', '沙暴_09', 'Vulture', 'ROOK-12', '夜行者', 'Ghost-4', '荒原狼', 'Nomad', '幽浮-7', 'Havoc', '冷锋', 'Spectre', '孤星'];
@@ -501,15 +501,22 @@ class AshfallGame {
     };
 
     if (kind === 'pistol') {
-      box(0, 0, -.17, .12, .14, .45, dark);
-      box(0, -.17, -.03, .105, .29, .14, black).rotation.x = -.18;
-      barrel(0, .01, -.43, .026, .18);
-      box(0, .083, -.23, .035, .035, .05, black);
-      box(0, .083, -.02, .035, .035, .04, black);
-      box(.09, -.21, .08, .16, .18, .21, glove).rotation.z = -.18;
-      box(.12, -.36, .19, .2, .25, .25, sleeve).rotation.z = -.25;
+      const slide = new THREE.MeshStandardMaterial({ color: 0x474e42, roughness: .42, metalness: .62 });
+      const frame = new THREE.MeshStandardMaterial({ color: 0x2c322b, roughness: .55, metalness: .45 });
+      box(0, .015, -.14, .095, .075, .4, slide);
+      box(0, -.05, -.06, .085, .06, .24, frame);
+      box(0, -.075, -.08, .055, .022, .1, frame);
+      box(0, -.155, .055, .085, .22, .105, frame).rotation.x = -.2;
+      box(0, -.255, .085, .1, .05, .12, black).rotation.x = -.2;
+      barrel(0, .015, -.35, .022, .08);
+      box(0, .062, -.32, .016, .022, .03, frame);
+      box(-.017, .062, -.05, .012, .022, .028, frame);
+      box(.017, .062, -.05, .012, .022, .028, frame);
+      box(.05, -.13, .085, .085, .125, .17, glove).rotation.z = -.14;
+      box(-.05, -.115, .07, .075, .105, .14, glove).rotation.z = .12;
+      box(.085, -.265, .2, .15, .21, .2, sleeve).rotation.z = -.24;
       this.muzzle = new THREE.Object3D();
-      this.muzzle.position.set(0, .01, -.55);
+      this.muzzle.position.set(0, .015, -.4);
     } else {
       const long = kind === 'dmr';
       box(0, 0, -.23, .145, .155, long ? .66 : .55, dark);
@@ -555,7 +562,7 @@ class AshfallGame {
     this.muzzleLight = new THREE.PointLight(0xffa23c, 0, 4);
     this.muzzle.add(this.muzzleLight);
 
-    gun.scale.setScalar(.82);
+    gun.scale.setScalar(kind === 'pistol' ? .7 : .82);
     gun.rotation.y = -.015;
     this.weaponRoot.add(gun);
     this.weaponRoot.position.set(.29, -.28, -.44);
@@ -1162,9 +1169,10 @@ class AshfallGame {
     const movement = clamp(player.currentSpeed / 5, 0, 1);
     const bobX = Math.sin(this.bobTime) * .012 * movement;
     const bobY = Math.abs(Math.cos(this.bobTime)) * .009 * movement;
-    const targetX = this.ads ? 0 : this.sprinting ? .34 : .29;
-    const targetY = this.ads ? (this.currentSlot === 'secondary' ? -.092 : this.primaryType === 'dmr' ? -.12 : -.104) : this.sprinting ? -.36 : -.28;
-    const targetZ = this.ads ? -.34 : -.44;
+    const pistolAds = this.currentSlot === 'secondary';
+    const targetX = this.ads ? (pistolAds ? .03 : 0) : pistolAds ? .23 : this.sprinting ? .34 : .29;
+    const targetY = this.ads ? (pistolAds ? -.075 : this.primaryType === 'dmr' ? -.12 : -.104) : pistolAds ? -.21 : this.sprinting ? -.36 : -.28;
+    const targetZ = this.ads ? (pistolAds ? -.52 : -.34) : pistolAds ? -.42 : -.44;
     const smoothing = Math.min(1, dt * 13);
     this.weaponRoot.position.x = lerp(this.weaponRoot.position.x, targetX + bobX, smoothing);
     this.weaponRoot.position.y = lerp(this.weaponRoot.position.y, targetY - bobY - this.weaponKick * .7, smoothing);
