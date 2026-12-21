@@ -146,14 +146,33 @@ class AshfallGame {
   }
 
   createScopeLens() {
-    this.lensCanvas = $('scope-canvas');
-    this.lensRenderer = new THREE.WebGLRenderer({ canvas: this.lensCanvas, antialias: true });
-    this.lensRenderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.5));
-    this.lensRenderer.toneMapping = this.renderer.toneMapping;
-    this.lensRenderer.toneMappingExposure = this.renderer.toneMappingExposure;
-    this.lensRenderer.outputColorSpace = this.renderer.outputColorSpace;
+    this.lensTarget = new THREE.WebGLRenderTarget(1024, 1024, { depthBuffer: true });
     this.lensCamera = new THREE.PerspectiveCamera(WEAPONS.pistol.adsFov, 1, .05, 520);
     this.lensCamera.rotation.order = 'YXZ';
+    this.lensMaterial = new THREE.ShaderMaterial({
+      transparent: true,
+      depthTest: false,
+      depthWrite: false,
+      toneMapped: false,
+      uniforms: { tDiffuse: { value: this.lensTarget.texture } },
+      vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+      fragmentShader: [
+        'uniform sampler2D tDiffuse;',
+        'varying vec2 vUv;',
+        'void main(){',
+        '  vec2 p = vUv * 2.0 - 1.0;',
+        '  float d = length(p);',
+        '  if (d > 1.0) discard;',
+        '  vec3 color = texture2D(tDiffuse, vUv).rgb;',
+        '  color *= mix(0.9, 1.0, smoothstep(1.0, 0.45, d));',
+        '  gl_FragColor = vec4(color, 1.0);',
+        '}'
+      ].join('\n')
+    });
+    this.lensQuad = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), this.lensMaterial);
+    this.lensScene = new THREE.Scene();
+    this.lensScene.add(this.lensQuad);
+    this.lensOrtho = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
   }
 
   lensDiameter() {
@@ -161,15 +180,21 @@ class AshfallGame {
   }
 
   renderScopeLens() {
-    const size = Math.round(this.lensDiameter());
-    const pixels = Math.round(size * this.lensRenderer.getPixelRatio());
-    if (this.lensCanvas.width !== pixels) this.lensRenderer.setSize(size, size, false);
+    const size = this.lensDiameter();
+    const pixels = Math.max(256, Math.round(size * Math.min(this.renderer.getPixelRatio(), 1.5)));
+    if (this.lensTarget.width !== pixels) this.lensTarget.setSize(pixels, pixels);
     this.lensCamera.position.copy(this.camera.position);
     this.lensCamera.quaternion.copy(this.camera.quaternion);
     this.lensCamera.fov = this.currentWeapon().adsFov;
     this.lensCamera.aspect = 1;
     this.lensCamera.updateProjectionMatrix();
-    this.lensRenderer.render(this.scene, this.lensCamera);
+    this.renderer.setRenderTarget(this.lensTarget);
+    this.renderer.render(this.scene, this.lensCamera);
+    this.renderer.setRenderTarget(null);
+    this.lensQuad.scale.set(size / innerWidth * 2, size / innerHeight * 2, 1);
+    this.renderer.autoClear = false;
+    this.renderer.render(this.lensScene, this.lensOrtho);
+    this.renderer.autoClear = true;
   }
 
   makeTexture(base, fleck, density = 1700) {
