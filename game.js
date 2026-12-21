@@ -12,7 +12,7 @@ const formatTime = (seconds) => {
 const WEAPONS = {
   ar: { name: 'AR-17', caliber: '5.56 × 45 MM', mode: '全自动', mag: 30, reserve: 120, damage: 25, interval: 0.098, reload: 1.85, spread: 0.014, adsSpread: 0.0035, recoil: 0.013, auto: true, range: 180, adsFov: 52 },
   dmr: { name: 'SR-25', caliber: '7.62 × 51 MM', mode: '半自动', mag: 12, reserve: 60, damage: 46, interval: 0.27, reload: 2.25, spread: 0.008, adsSpread: 0.0016, recoil: 0.026, auto: false, range: 240, adsFov: 38 },
-  pistol: { name: 'P12', caliber: '9 × 19 MM', mode: '半自动', mag: 12, reserve: 48, damage: 21, interval: 0.19, reload: 1.45, spread: 0.018, adsSpread: 0.006, recoil: 0.018, auto: false, range: 100, adsFov: 74 }
+  pistol: { name: 'P12', caliber: '9 × 19 MM', mode: '半自动', mag: 12, reserve: 48, damage: 21, interval: 0.19, reload: 1.45, spread: 0.018, adsSpread: 0.006, recoil: 0.018, auto: false, range: 100, adsFov: 48 }
 };
 
 const BOT_NAMES = ['Raven-6', '北境猎手', 'Kestrel', '沙暴_09', 'Vulture', 'ROOK-12', '夜行者', 'Ghost-4', '荒原狼', 'Nomad', '幽浮-7', 'Havoc', '冷锋', 'Spectre', '孤星'];
@@ -844,8 +844,9 @@ class AshfallGame {
     });
     document.addEventListener('mousemove', event => {
       if (document.pointerLockElement !== this.canvas || this.state !== 'playing') return;
-      this.player.yaw -= event.movementX * this.sensitivity;
-      this.player.pitch = clamp(this.player.pitch - event.movementY * this.sensitivity, -1.46, 1.46);
+      const zoomScale = this.ads ? this.currentWeapon().adsFov / 74 : 1;
+      this.player.yaw -= event.movementX * this.sensitivity * zoomScale;
+      this.player.pitch = clamp(this.player.pitch - event.movementY * this.sensitivity * zoomScale, -1.46, 1.46);
     });
     document.addEventListener('mousedown', event => {
       if (document.pointerLockElement !== this.canvas || this.state !== 'playing') return;
@@ -909,8 +910,9 @@ class AshfallGame {
     lookZone.addEventListener('pointerdown', event => { lookPointer = event.pointerId; lastX = event.clientX; lastY = event.clientY; lookZone.setPointerCapture(event.pointerId); });
     lookZone.addEventListener('pointermove', event => {
       if (event.pointerId !== lookPointer || this.state !== 'playing') return;
-      this.player.yaw -= (event.clientX - lastX) * this.sensitivity * 1.45;
-      this.player.pitch = clamp(this.player.pitch - (event.clientY - lastY) * this.sensitivity * 1.45, -1.46, 1.46);
+      const zoomScale = this.ads ? this.currentWeapon().adsFov / 74 : 1;
+      this.player.yaw -= (event.clientX - lastX) * this.sensitivity * 1.45 * zoomScale;
+      this.player.pitch = clamp(this.player.pitch - (event.clientY - lastY) * this.sensitivity * 1.45 * zoomScale, -1.46, 1.46);
       lastX = event.clientX; lastY = event.clientY;
     });
     const releaseLook = event => { if (event.pointerId === lookPointer) lookPointer = null; };
@@ -1175,16 +1177,18 @@ class AshfallGame {
     const bobX = Math.sin(this.bobTime) * .012 * movement;
     const bobY = Math.abs(Math.cos(this.bobTime)) * .009 * movement;
     const pistolAds = this.currentSlot === 'secondary';
-    const targetX = this.ads ? (pistolAds ? .04 : 0) : pistolAds ? .23 : this.sprinting ? .34 : .29;
-    const targetY = this.ads ? (pistolAds ? -.06 : this.primaryType === 'dmr' ? -.12 : -.104) : pistolAds ? -.21 : this.sprinting ? -.36 : -.28;
-    const targetZ = this.ads ? (pistolAds ? -.52 : -.34) : pistolAds ? -.42 : -.44;
+    const pistolAim = pistolAds && this.ads;
+    const viewScale = pistolAim ? Math.tan(THREE.MathUtils.degToRad(this.camera.fov) / 2) / Math.tan(THREE.MathUtils.degToRad(74) / 2) : 1;
+    const targetX = this.ads ? (pistolAds ? .012 : 0) : pistolAds ? .23 : this.sprinting ? .34 : .29;
+    const targetY = this.ads ? (pistolAds ? -.0511 * viewScale : this.primaryType === 'dmr' ? -.12 : -.104) : pistolAds ? -.21 : this.sprinting ? -.36 : -.28;
+    const targetZ = this.ads ? (pistolAds ? -.46 : -.34) : pistolAds ? -.42 : -.44;
     const smoothing = Math.min(1, dt * 13);
+    this.weaponRoot.scale.setScalar(lerp(this.weaponRoot.scale.x, viewScale, smoothing));
     this.weaponRoot.position.x = lerp(this.weaponRoot.position.x, targetX + bobX, smoothing);
     this.weaponRoot.position.y = lerp(this.weaponRoot.position.y, targetY - bobY - this.weaponKick * .7, smoothing);
     this.weaponRoot.position.z = lerp(this.weaponRoot.position.z, targetZ + this.weaponKick, smoothing);
-    const pistolAim = pistolAds && this.ads;
-    this.weaponRoot.rotation.x = lerp(this.weaponRoot.rotation.x, this.sprinting ? .45 : pistolAim ? .03 : 0, smoothing);
-    this.weaponRoot.rotation.y = lerp(this.weaponRoot.rotation.y, this.sprinting ? -.28 : pistolAim ? -.08 : 0, smoothing);
+    this.weaponRoot.rotation.x = lerp(this.weaponRoot.rotation.x, this.sprinting ? .45 : pistolAim ? .01 : 0, smoothing);
+    this.weaponRoot.rotation.y = lerp(this.weaponRoot.rotation.y, this.sprinting ? -.28 : pistolAim ? -.03 : 0, smoothing);
     this.weaponRoot.rotation.z = lerp(this.weaponRoot.rotation.z, this.sprinting ? -.22 : -bobX * 1.2, smoothing);
     if (player.reloadTimer > 0) {
       const progress = 1 - player.reloadTimer / player.reloadTotal;
