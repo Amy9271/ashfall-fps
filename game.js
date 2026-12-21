@@ -10,8 +10,8 @@ const formatTime = (seconds) => {
 };
 
 const WEAPONS = {
-  ar: { name: 'AR-17', caliber: '5.56 × 45 MM', mode: '全自动', mag: 30, reserve: 120, damage: 25, interval: 0.098, reload: 1.85, spread: 0.014, adsSpread: 0.0035, recoil: 0.013, auto: true, range: 180, adsFov: 52 },
-  dmr: { name: 'SR-25', caliber: '7.62 × 51 MM', mode: '半自动', mag: 12, reserve: 60, damage: 46, interval: 0.27, reload: 2.25, spread: 0.008, adsSpread: 0.0016, recoil: 0.026, auto: false, range: 240, adsFov: 38 },
+  ar: { name: 'AR-17', caliber: '5.56 × 45 MM', mode: '全自动', mag: 30, reserve: 120, damage: 25, interval: 0.098, reload: 1.85, spread: 0.014, adsSpread: 0.0035, recoil: 0.013, auto: true, range: 180, adsFov: 40 },
+  dmr: { name: 'SR-25', caliber: '7.62 × 51 MM', mode: '半自动', mag: 12, reserve: 60, damage: 46, interval: 0.27, reload: 2.25, spread: 0.008, adsSpread: 0.0016, recoil: 0.026, auto: false, range: 240, adsFov: 26 },
   pistol: { name: 'P12', caliber: '9 × 19 MM', mode: '半自动', mag: 12, reserve: 48, damage: 21, interval: 0.19, reload: 1.45, spread: 0.018, adsSpread: 0.005, recoil: 0.018, auto: false, range: 100, adsFov: 28 }
 };
 
@@ -35,6 +35,7 @@ class AshfallGame {
     this.primaryType = 'ar';
     this.difficulty = 'normal';
     this.sensitivity = 0.0018;
+    this.lastAdsToggle = 0;
     this.isTouch = matchMedia('(pointer: coarse)').matches;
     this.keys = Object.create(null);
     this.mouseDown = false;
@@ -849,7 +850,10 @@ class AshfallGame {
       this.renderer.setSize(innerWidth, innerHeight);
       this.renderer.setPixelRatio(this.softwareRenderer ? 0.6 : Math.min(devicePixelRatio, this.isTouch ? 1.25 : 1.6));
     });
-    addEventListener('contextmenu', event => event.preventDefault());
+    addEventListener('contextmenu', event => {
+      event.preventDefault();
+      if (this.state === 'playing' && performance.now() - this.lastAdsToggle > 250) this.ads = !this.ads;
+    });
     addEventListener('blur', () => { this.mouseDown = this.triggerQueued = false; this.keys = Object.create(null); });
 
     document.querySelectorAll('[data-weapon]').forEach(button => button.addEventListener('click', () => {
@@ -910,7 +914,7 @@ class AshfallGame {
     document.addEventListener('mousedown', event => {
       if (this.state !== 'playing') return;
       if (event.button === 0) { this.mouseDown = true; this.triggerQueued = true; }
-      if (event.button === 2) this.ads = !this.ads;
+      if (event.button === 2) { this.ads = !this.ads; this.lastAdsToggle = performance.now(); }
     });
     document.addEventListener('mouseup', event => {
       if (event.button === 0) this.mouseDown = false;
@@ -1205,16 +1209,17 @@ class AshfallGame {
     player.recoil = lerp(player.recoil, 0, Math.min(1, dt * 12));
     this.camera.position.copy(player.position);
     this.camera.rotation.set(player.pitch + player.recoil, player.yaw, 0);
-    const targetFov = this.ads && this.currentSlot !== 'secondary' ? this.currentWeapon().adsFov : sprinting ? 79 : 74;
+    const targetFov = sprinting && !this.ads ? 79 : 74;
     this.camera.fov = lerp(this.camera.fov, targetFov, Math.min(1, dt * 12));
     this.camera.updateProjectionMatrix();
 
     const moving = player.currentSpeed > .4;
     document.documentElement.style.setProperty('--spread', `${this.ads ? 4 : 8 + player.currentSpeed * .8 + (this.mouseDown ? 7 : 0)}px`);
-    const scopeAim = this.ads && this.currentSlot === 'secondary';
+    const scopeAim = this.ads;
     $('crosshair').classList.toggle('ads', this.ads);
     $('ads-vignette').classList.toggle('show', this.ads && !scopeAim);
     $('scope-lens').classList.toggle('show', scopeAim);
+    if (scopeAim) $('scope-zoom').textContent = `${(Math.tan(THREE.MathUtils.degToRad(37)) / Math.tan(THREE.MathUtils.degToRad(this.currentWeapon().adsFov / 2))).toFixed(1)}×`;
     $('lock-hint').classList.toggle('hidden', this.isTouch || document.pointerLockElement === this.canvas);
     $('stance-label').textContent = player.healTimer > 0 ? `治疗中 ${Math.max(0, player.healTimer).toFixed(1)}s` : crouched ? '蹲伏隐蔽' : sprinting ? '快速机动' : moving ? '战术移动' : '战斗状态';
   }
@@ -1249,6 +1254,7 @@ class AshfallGame {
     const targetZ = this.ads ? (pistolAds ? -.42 : -.34) : pistolAds ? -.42 : -.44;
     const smoothing = Math.min(1, dt * 13);
     this.weaponRoot.scale.setScalar(lerp(this.weaponRoot.scale.x, viewScale, smoothing));
+    this.weaponRoot.visible = !this.ads;
     this.weaponRoot.position.x = lerp(this.weaponRoot.position.x, targetX + bobX, smoothing);
     this.weaponRoot.position.y = lerp(this.weaponRoot.position.y, targetY - bobY - this.weaponKick * .7, smoothing);
     this.weaponRoot.position.z = lerp(this.weaponRoot.position.z, targetZ + this.weaponKick, smoothing);
