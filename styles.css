@@ -207,6 +207,8 @@ kbd { display: inline-block; min-width: 22px; padding: 3px 5px; color: #d8dfd0; 
 .scope-cross::before { content: ""; position: absolute; left: 50%; top: 7%; bottom: 7%; width: 1px; transform: translateX(-50%); background: linear-gradient(transparent, rgba(232,255,101,.5) 22%, rgba(232,255,101,.5) 78%, transparent); }
 .scope-cross::after { content: ""; position: absolute; top: 50%; left: 7%; right: 7%; height: 1px; transform: translateY(-50%); background: linear-gradient(90deg, transparent, rgba(232,255,101,.5) 22%, rgba(232,255,101,.5) 78%, transparent); }
 .build-tag { position: fixed; left: 50%; bottom: 5px; transform: translateX(-50%); z-index: 6; pointer-events: none; font: 600 9px/1 "Arial Narrow", sans-serif; letter-spacing: .16em; color: rgba(232,241,220,.45); text-shadow: 0 0 4px rgba(0,0,0,.7); }
+.lock-hint { position: fixed; left: 50%; top: 96px; transform: translateX(-50%); z-index: 7; pointer-events: none; padding: 7px 14px; border: 1px solid rgba(232,255,101,.35); background: rgba(10,14,10,.72); color: #e8ff65; font: 600 12px/1.4 "Arial Narrow", sans-serif; letter-spacing: .06em; }
+.lock-hint.hidden { display: none; }
 
 /* Modals */
 .modal-screen { position: fixed; inset: 0; z-index: 20; display: grid; place-items: center; background: rgba(5,8,6,.72); backdrop-filter: blur(9px); }

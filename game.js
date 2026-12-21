@@ -908,7 +908,7 @@ class AshfallGame {
       this.player.pitch = clamp(this.player.pitch - event.movementY * this.sensitivity * zoomScale, -1.46, 1.46);
     });
     document.addEventListener('mousedown', event => {
-      if (document.pointerLockElement !== this.canvas || this.state !== 'playing') return;
+      if (this.state !== 'playing') return;
       if (event.button === 0) { this.mouseDown = true; this.triggerQueued = true; }
       if (event.button === 2) this.ads = true;
     });
@@ -933,8 +933,11 @@ class AshfallGame {
       if (event.code === 'KeyG') this.throwGrenade();
       if (event.code === 'KeyE') this.pickupSupply();
       if (event.code === 'Space') this.jump();
+      if (event.code === 'KeyQ') this.ads = !this.ads;
     });
-    document.addEventListener('keyup', event => { this.keys[event.code] = false; });
+    document.addEventListener('keyup', event => {
+      this.keys[event.code] = false;
+    });
     this.bindTouchControls();
   }
 
@@ -1212,6 +1215,7 @@ class AshfallGame {
     $('crosshair').classList.toggle('ads', this.ads);
     $('ads-vignette').classList.toggle('show', this.ads && !scopeAim);
     $('scope-lens').classList.toggle('show', scopeAim);
+    $('lock-hint').classList.toggle('hidden', this.isTouch || document.pointerLockElement === this.canvas);
     $('stance-label').textContent = player.healTimer > 0 ? `治疗中 ${Math.max(0, player.healTimer).toFixed(1)}s` : crouched ? '蹲伏隐蔽' : sprinting ? '快速机动' : moving ? '战术移动' : '战斗状态';
   }
 
