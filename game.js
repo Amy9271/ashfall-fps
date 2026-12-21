@@ -910,11 +910,10 @@ class AshfallGame {
     document.addEventListener('mousedown', event => {
       if (this.state !== 'playing') return;
       if (event.button === 0) { this.mouseDown = true; this.triggerQueued = true; }
-      if (event.button === 2) this.ads = true;
+      if (event.button === 2) this.ads = !this.ads;
     });
     document.addEventListener('mouseup', event => {
       if (event.button === 0) this.mouseDown = false;
-      if (event.button === 2) this.ads = false;
     });
     this.canvas.addEventListener('click', () => {
       if (this.state === 'playing' && !this.isTouch && document.pointerLockElement !== this.canvas) this.requestLock();
@@ -1028,6 +1027,7 @@ class AshfallGame {
     this.player.reloadTimer = 0;
     this.player.fireCooldown = .25;
     this.mouseDown = this.triggerQueued = false;
+    this.ads = false;
     this.buildWeaponModel();
     this.audio.reload(1);
     this.updateHUD(true);
@@ -1216,7 +1216,6 @@ class AshfallGame {
     $('ads-vignette').classList.toggle('show', this.ads && !scopeAim);
     $('scope-lens').classList.toggle('show', scopeAim);
     $('lock-hint').classList.toggle('hidden', this.isTouch || document.pointerLockElement === this.canvas);
-    $('build-tag').textContent = `BUILD 10 · 机瞄 ${this.ads ? '开' : '关'} · ${this.currentSlot === 'secondary' ? '手枪' : '步枪'} · 鼠标锁定 ${document.pointerLockElement === this.canvas ? '是' : '否'}`;
     $('stance-label').textContent = player.healTimer > 0 ? `治疗中 ${Math.max(0, player.healTimer).toFixed(1)}s` : crouched ? '蹲伏隐蔽' : sprinting ? '快速机动' : moving ? '战术移动' : '战斗状态';
   }
 
