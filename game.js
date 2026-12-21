@@ -1216,6 +1216,7 @@ class AshfallGame {
     $('ads-vignette').classList.toggle('show', this.ads && !scopeAim);
     $('scope-lens').classList.toggle('show', scopeAim);
     $('lock-hint').classList.toggle('hidden', this.isTouch || document.pointerLockElement === this.canvas);
+    $('build-tag').textContent = `BUILD 10 · 机瞄 ${this.ads ? '开' : '关'} · ${this.currentSlot === 'secondary' ? '手枪' : '步枪'} · 鼠标锁定 ${document.pointerLockElement === this.canvas ? '是' : '否'}`;
     $('stance-label').textContent = player.healTimer > 0 ? `治疗中 ${Math.max(0, player.healTimer).toFixed(1)}s` : crouched ? '蹲伏隐蔽' : sprinting ? '快速机动' : moving ? '战术移动' : '战斗状态';
   }
 
