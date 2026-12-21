@@ -198,6 +198,11 @@ kbd { display: inline-block; min-width: 22px; padding: 3px 5px; color: #d8dfd0; 
 .damage-vignette.show { animation: damage .45s ease-out; }
 .ads-vignette { position: fixed; inset: 0; z-index: 4; pointer-events: none; opacity: 0; transition: opacity .16s; background: radial-gradient(circle at center, transparent 40%, rgba(4,7,4,.45) 95%); }
 .ads-vignette.show { opacity: 1; }
+.scope-lens { position: fixed; inset: 0; z-index: 4; pointer-events: none; opacity: 0; transition: opacity .14s; display: grid; place-items: center; }
+.scope-lens.show { opacity: 1; }
+.scope-lens::before { content: ""; width: min(74vh, 74vw); aspect-ratio: 1; border-radius: 50%; border: 2px solid rgba(214,229,196,.35); box-shadow: 0 0 0 100vmax rgba(3,6,4,.62), inset 0 0 60px rgba(0,0,0,.55), inset 0 0 10px rgba(0,0,0,.75); background: radial-gradient(circle at 34% 26%, rgba(255,255,255,.09), transparent 46%); }
+.scope-lens::after { content: ""; position: absolute; width: min(74vh, 74vw); aspect-ratio: 1; border-radius: 50%; border: 1px solid rgba(232,255,101,.18); }
+.scope-lens span { position: absolute; top: calc(50% + min(37vh, 37vw) + 8px); left: 50%; transform: translateX(-50%); font: 600 11px/1 "Arial Narrow", sans-serif; letter-spacing: .18em; color: rgba(232,255,101,.75); text-shadow: 0 0 6px rgba(0,0,0,.8); }
 
 /* Modals */
 .modal-screen { position: fixed; inset: 0; z-index: 20; display: grid; place-items: center; background: rgba(5,8,6,.72); backdrop-filter: blur(9px); }

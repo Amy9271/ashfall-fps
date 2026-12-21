@@ -12,7 +12,7 @@ const formatTime = (seconds) => {
 const WEAPONS = {
   ar: { name: 'AR-17', caliber: '5.56 × 45 MM', mode: '全自动', mag: 30, reserve: 120, damage: 25, interval: 0.098, reload: 1.85, spread: 0.014, adsSpread: 0.0035, recoil: 0.013, auto: true, range: 180, adsFov: 52 },
   dmr: { name: 'SR-25', caliber: '7.62 × 51 MM', mode: '半自动', mag: 12, reserve: 60, damage: 46, interval: 0.27, reload: 2.25, spread: 0.008, adsSpread: 0.0016, recoil: 0.026, auto: false, range: 240, adsFov: 38 },
-  pistol: { name: 'P12', caliber: '9 × 19 MM', mode: '半自动', mag: 12, reserve: 48, damage: 21, interval: 0.19, reload: 1.45, spread: 0.018, adsSpread: 0.006, recoil: 0.018, auto: false, range: 100, adsFov: 48 }
+  pistol: { name: 'P12', caliber: '9 × 19 MM', mode: '半自动', mag: 12, reserve: 48, damage: 21, interval: 0.19, reload: 1.45, spread: 0.018, adsSpread: 0.005, recoil: 0.018, auto: false, range: 100, adsFov: 40 }
 };
 
 const BOT_NAMES = ['Raven-6', '北境猎手', 'Kestrel', '沙暴_09', 'Vulture', 'ROOK-12', '夜行者', 'Ghost-4', '荒原狼', 'Nomad', '幽浮-7', 'Havoc', '冷锋', 'Spectre', '孤星'];
@@ -730,6 +730,8 @@ class AshfallGame {
     this.state = 'paused';
     this.mouseDown = this.triggerQueued = this.ads = false;
     this.keys = Object.create(null);
+    $('scope-lens').classList.remove('show');
+    $('ads-vignette').classList.remove('show');
     $('pause-screen').classList.remove('hidden');
     $('mobile-controls').classList.add('hidden');
   }
@@ -756,6 +758,8 @@ class AshfallGame {
     this.weaponRoot.visible = false;
     this.zoneWall.visible = this.zoneRing.visible = false;
     this.mouseDown = this.triggerQueued = this.ads = false;
+    $('scope-lens').classList.remove('show');
+    $('ads-vignette').classList.remove('show');
   }
 
   finishMatch(victory = false) {
@@ -763,6 +767,8 @@ class AshfallGame {
     const rank = victory ? 1 : this.enemies.filter(enemy => enemy.alive).length + 1;
     this.state = 'ended';
     this.mouseDown = this.triggerQueued = this.ads = false;
+    $('scope-lens').classList.remove('show');
+    $('ads-vignette').classList.remove('show');
     if (document.pointerLockElement) document.exitPointerLock();
     $('mobile-controls').classList.add('hidden');
     $('pause-screen').classList.add('hidden');
@@ -1149,8 +1155,10 @@ class AshfallGame {
 
     const moving = player.currentSpeed > .4;
     document.documentElement.style.setProperty('--spread', `${this.ads ? 4 : 8 + player.currentSpeed * .8 + (this.mouseDown ? 7 : 0)}px`);
+    const scopeAim = this.ads && this.currentSlot === 'secondary';
     $('crosshair').classList.toggle('ads', this.ads);
-    $('ads-vignette').classList.toggle('show', this.ads);
+    $('ads-vignette').classList.toggle('show', this.ads && !scopeAim);
+    $('scope-lens').classList.toggle('show', scopeAim);
     $('stance-label').textContent = player.healTimer > 0 ? `治疗中 ${Math.max(0, player.healTimer).toFixed(1)}s` : crouched ? '蹲伏隐蔽' : sprinting ? '快速机动' : moving ? '战术移动' : '战斗状态';
   }
 
@@ -1178,10 +1186,10 @@ class AshfallGame {
     const bobY = Math.abs(Math.cos(this.bobTime)) * .009 * movement;
     const pistolAds = this.currentSlot === 'secondary';
     const pistolAim = pistolAds && this.ads;
-    const viewScale = pistolAim ? Math.tan(THREE.MathUtils.degToRad(this.camera.fov) / 2) / Math.tan(THREE.MathUtils.degToRad(74) / 2) : 1;
-    const targetX = this.ads ? (pistolAds ? .012 : 0) : pistolAds ? .23 : this.sprinting ? .34 : .29;
-    const targetY = this.ads ? (pistolAds ? -.0511 * viewScale : this.primaryType === 'dmr' ? -.12 : -.104) : pistolAds ? -.21 : this.sprinting ? -.36 : -.28;
-    const targetZ = this.ads ? (pistolAds ? -.46 : -.34) : pistolAds ? -.42 : -.44;
+    const viewScale = pistolAim ? .78 : 1;
+    const targetX = this.ads ? (pistolAds ? .21 : 0) : pistolAds ? .23 : this.sprinting ? .34 : .29;
+    const targetY = this.ads ? (pistolAds ? -.29 : this.primaryType === 'dmr' ? -.12 : -.104) : pistolAds ? -.21 : this.sprinting ? -.36 : -.28;
+    const targetZ = this.ads ? (pistolAds ? -.5 : -.34) : pistolAds ? -.42 : -.44;
     const smoothing = Math.min(1, dt * 13);
     this.weaponRoot.scale.setScalar(lerp(this.weaponRoot.scale.x, viewScale, smoothing));
     this.weaponRoot.position.x = lerp(this.weaponRoot.position.x, targetX + bobX, smoothing);
