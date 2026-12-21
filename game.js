@@ -12,7 +12,7 @@ const formatTime = (seconds) => {
 const WEAPONS = {
   ar: { name: 'AR-17', caliber: '5.56 × 45 MM', mode: '全自动', mag: 30, reserve: 120, damage: 25, interval: 0.098, reload: 1.85, spread: 0.014, adsSpread: 0.0035, recoil: 0.013, auto: true, range: 180, adsFov: 52 },
   dmr: { name: 'SR-25', caliber: '7.62 × 51 MM', mode: '半自动', mag: 12, reserve: 60, damage: 46, interval: 0.27, reload: 2.25, spread: 0.008, adsSpread: 0.0016, recoil: 0.026, auto: false, range: 240, adsFov: 38 },
-  pistol: { name: 'P12', caliber: '9 × 19 MM', mode: '半自动', mag: 12, reserve: 48, damage: 21, interval: 0.19, reload: 1.45, spread: 0.018, adsSpread: 0.005, recoil: 0.018, auto: false, range: 100, adsFov: 40 }
+  pistol: { name: 'P12', caliber: '9 × 19 MM', mode: '半自动', mag: 12, reserve: 48, damage: 21, interval: 0.19, reload: 1.45, spread: 0.018, adsSpread: 0.005, recoil: 0.018, auto: false, range: 100, adsFov: 28 }
 };
 
 const BOT_NAMES = ['Raven-6', '北境猎手', 'Kestrel', '沙暴_09', 'Vulture', 'ROOK-12', '夜行者', 'Ghost-4', '荒原狼', 'Nomad', '幽浮-7', 'Havoc', '冷锋', 'Spectre', '孤星'];
@@ -146,34 +146,14 @@ class AshfallGame {
   }
 
   createScopeLens() {
-    this.lensTarget = new THREE.WebGLRenderTarget(512, 512, { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, depthBuffer: true });
+    this.lensCanvas = $('scope-canvas');
+    this.lensRenderer = new THREE.WebGLRenderer({ canvas: this.lensCanvas, antialias: true });
+    this.lensRenderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.5));
+    this.lensRenderer.toneMapping = this.renderer.toneMapping;
+    this.lensRenderer.toneMappingExposure = this.renderer.toneMappingExposure;
+    this.lensRenderer.outputColorSpace = this.renderer.outputColorSpace;
     this.lensCamera = new THREE.PerspectiveCamera(WEAPONS.pistol.adsFov, 1, .05, 520);
     this.lensCamera.rotation.order = 'YXZ';
-    this.lensMaterial = new THREE.ShaderMaterial({
-      transparent: true,
-      depthTest: false,
-      depthWrite: false,
-      toneMapped: false,
-      uniforms: { tDiffuse: { value: this.lensTarget.texture } },
-      vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-      fragmentShader: [
-        'uniform sampler2D tDiffuse;',
-        'varying vec2 vUv;',
-        'void main(){',
-        '  vec2 p = vUv * 2.0 - 1.0;',
-        '  float d = length(p);',
-        '  if (d > 1.0) discard;',
-        '  vec3 color = texture2D(tDiffuse, vUv).rgb;',
-        '  color *= mix(0.82, 1.0, smoothstep(1.0, 0.35, d));',
-        '  float rim = smoothstep(1.0, 0.94, d);',
-        '  gl_FragColor = vec4(color, rim);',
-        '}'
-      ].join('\n')
-    });
-    this.lensQuad = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), this.lensMaterial);
-    this.lensScene = new THREE.Scene();
-    this.lensScene.add(this.lensQuad);
-    this.lensOrtho = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
   }
 
   lensDiameter() {
@@ -181,22 +161,15 @@ class AshfallGame {
   }
 
   renderScopeLens() {
-    const size = this.lensDiameter();
-    const ratio = Math.min(this.renderer.getPixelRatio(), 1.2);
-    const targetSize = Math.max(128, Math.round(size * ratio));
-    if (this.lensTarget.width !== targetSize) this.lensTarget.setSize(targetSize, targetSize);
+    const size = Math.round(this.lensDiameter());
+    const pixels = Math.round(size * this.lensRenderer.getPixelRatio());
+    if (this.lensCanvas.width !== pixels) this.lensRenderer.setSize(size, size, false);
     this.lensCamera.position.copy(this.camera.position);
     this.lensCamera.quaternion.copy(this.camera.quaternion);
     this.lensCamera.fov = this.currentWeapon().adsFov;
     this.lensCamera.aspect = 1;
     this.lensCamera.updateProjectionMatrix();
-    this.renderer.setRenderTarget(this.lensTarget);
-    this.renderer.render(this.scene, this.lensCamera);
-    this.renderer.setRenderTarget(null);
-    this.lensQuad.scale.set(size / innerWidth * 2, size / innerHeight * 2, 1);
-    this.renderer.autoClear = false;
-    this.renderer.render(this.lensScene, this.lensOrtho);
-    this.renderer.autoClear = true;
+    this.lensRenderer.render(this.scene, this.lensCamera);
   }
 
   makeTexture(base, fleck, density = 1700) {
