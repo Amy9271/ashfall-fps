@@ -64,6 +64,7 @@ class AshfallGame {
     this.createMaterials();
     this.buildWorld();
     this.buildWeaponModel();
+    this.createScopeLens();
     this.bindEvents();
     this.updateMenuAudioButton();
     this.animate = this.animate.bind(this);
@@ -142,6 +143,60 @@ class AshfallGame {
     sunSprite.position.set(-180, 160, -240);
     sunSprite.scale.set(80, 80, 1);
     this.scene.add(sunSprite);
+  }
+
+  createScopeLens() {
+    this.lensTarget = new THREE.WebGLRenderTarget(512, 512, { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, depthBuffer: true });
+    this.lensCamera = new THREE.PerspectiveCamera(WEAPONS.pistol.adsFov, 1, .05, 520);
+    this.lensCamera.rotation.order = 'YXZ';
+    this.lensMaterial = new THREE.ShaderMaterial({
+      transparent: true,
+      depthTest: false,
+      depthWrite: false,
+      toneMapped: false,
+      uniforms: { tDiffuse: { value: this.lensTarget.texture } },
+      vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+      fragmentShader: [
+        'uniform sampler2D tDiffuse;',
+        'varying vec2 vUv;',
+        'void main(){',
+        '  vec2 p = vUv * 2.0 - 1.0;',
+        '  float d = length(p);',
+        '  if (d > 1.0) discard;',
+        '  vec3 color = texture2D(tDiffuse, vUv).rgb;',
+        '  color *= mix(0.82, 1.0, smoothstep(1.0, 0.35, d));',
+        '  float rim = smoothstep(1.0, 0.94, d);',
+        '  gl_FragColor = vec4(color, rim);',
+        '}'
+      ].join('\n')
+    });
+    this.lensQuad = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), this.lensMaterial);
+    this.lensScene = new THREE.Scene();
+    this.lensScene.add(this.lensQuad);
+    this.lensOrtho = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+  }
+
+  lensDiameter() {
+    return Math.min(innerWidth, innerHeight) * .74;
+  }
+
+  renderScopeLens() {
+    const size = this.lensDiameter();
+    const ratio = Math.min(this.renderer.getPixelRatio(), 1.2);
+    const targetSize = Math.max(128, Math.round(size * ratio));
+    if (this.lensTarget.width !== targetSize) this.lensTarget.setSize(targetSize, targetSize);
+    this.lensCamera.position.copy(this.camera.position);
+    this.lensCamera.quaternion.copy(this.camera.quaternion);
+    this.lensCamera.fov = this.currentWeapon().adsFov;
+    this.lensCamera.aspect = 1;
+    this.lensCamera.updateProjectionMatrix();
+    this.renderer.setRenderTarget(this.lensTarget);
+    this.renderer.render(this.scene, this.lensCamera);
+    this.renderer.setRenderTarget(null);
+    this.lensQuad.scale.set(size / innerWidth * 2, size / innerHeight * 2, 1);
+    this.renderer.autoClear = false;
+    this.renderer.render(this.lensScene, this.lensOrtho);
+    this.renderer.autoClear = true;
   }
 
   makeTexture(base, fleck, density = 1700) {
@@ -1149,7 +1204,7 @@ class AshfallGame {
     player.recoil = lerp(player.recoil, 0, Math.min(1, dt * 12));
     this.camera.position.copy(player.position);
     this.camera.rotation.set(player.pitch + player.recoil, player.yaw, 0);
-    const targetFov = this.ads ? this.currentWeapon().adsFov : sprinting ? 79 : 74;
+    const targetFov = this.ads && this.currentSlot !== 'secondary' ? this.currentWeapon().adsFov : sprinting ? 79 : 74;
     this.camera.fov = lerp(this.camera.fov, targetFov, Math.min(1, dt * 12));
     this.camera.updateProjectionMatrix();
 
@@ -1186,10 +1241,10 @@ class AshfallGame {
     const bobY = Math.abs(Math.cos(this.bobTime)) * .009 * movement;
     const pistolAds = this.currentSlot === 'secondary';
     const pistolAim = pistolAds && this.ads;
-    const viewScale = pistolAim ? .78 : 1;
-    const targetX = this.ads ? (pistolAds ? .21 : 0) : pistolAds ? .23 : this.sprinting ? .34 : .29;
-    const targetY = this.ads ? (pistolAds ? -.29 : this.primaryType === 'dmr' ? -.12 : -.104) : pistolAds ? -.21 : this.sprinting ? -.36 : -.28;
-    const targetZ = this.ads ? (pistolAds ? -.5 : -.34) : pistolAds ? -.42 : -.44;
+    const viewScale = 1;
+    const targetX = this.ads ? (pistolAds ? .23 : 0) : pistolAds ? .23 : this.sprinting ? .34 : .29;
+    const targetY = this.ads ? (pistolAds ? -.21 : this.primaryType === 'dmr' ? -.12 : -.104) : pistolAds ? -.21 : this.sprinting ? -.36 : -.28;
+    const targetZ = this.ads ? (pistolAds ? -.42 : -.34) : pistolAds ? -.42 : -.44;
     const smoothing = Math.min(1, dt * 13);
     this.weaponRoot.scale.setScalar(lerp(this.weaponRoot.scale.x, viewScale, smoothing));
     this.weaponRoot.position.x = lerp(this.weaponRoot.position.x, targetX + bobX, smoothing);
@@ -1850,7 +1905,10 @@ class AshfallGame {
       if (this.hudTimer <= 0) { this.updateHUD(); this.hudTimer = .1; }
       if (this.mapTimer <= 0) { this.updateMinimap(); this.mapTimer = .12; }
     }
-    if (this.state === 'menu' || this.state === 'playing') this.renderer.render(this.scene, this.camera);
+    if (this.state === 'menu' || this.state === 'playing') {
+      this.renderer.render(this.scene, this.camera);
+      if (this.state === 'playing' && this.ads && this.currentSlot === 'secondary') this.renderScopeLens();
+    }
   }
 }
 
